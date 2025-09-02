@@ -338,111 +338,10 @@ export default function ProductCustomizer() {
               </div>
             </CardContent>
           </Card>
-        </div>
 
-        {/* Customization Panel */}
-        <div className="space-y-6">
-          {/* Product Selection */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Type</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Select
-                value={selectedProduct}
-                onValueChange={(value: ProductType) => {
-                  setSelectedProduct(value)
-                  const availableColors = PRODUCT_COLORS[value]
-                  const firstWithImage = availableColors.find((c) =>
-                    Boolean(PRODUCT_TEMPLATES[value].images[c.value]),
-                  )
-                  setSelectedColor(firstWithImage ? firstWithImage.value : availableColors[0].value)
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.keys(PRODUCT_TEMPLATES).map((key) => (
-                    <SelectItem key={key} value={key}>
-                      {key.charAt(0).toUpperCase() + key.slice(1)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Color</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-3 flex-wrap">
-                {PRODUCT_COLORS[selectedProduct].map((color) => (
-                  <button
-                    key={color.value}
-                    className={`w-12 h-12 rounded-full border-4 transition-all ${
-                      selectedColor === color.value
-                        ? "border-primary scale-110"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                    style={{ backgroundColor: color.value }}
-                    onClick={() => setSelectedColor(color.value)}
-                    title={color.name}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Logo Upload */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Upload className="h-4 w-4" />
-                Upload Logo
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
-              <Button onClick={() => fileInputRef.current?.click()} variant="outline" className="w-full">
-                <Upload className="h-4 w-4 mr-2" />
-                Choose Image
-              </Button>
-              <p className="text-sm text-muted-foreground mt-2">
-                Tip: Click and drag logos on the canvas to reposition them
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Add Text */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Type className="h-4 w-4" />
-                Add Text
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-col gap-3">
-                <Label htmlFor="text-input">Text Content</Label>
-                <Input
-                  id="text-input"
-                  value={textInput}
-                  onChange={(e) => setTextInput(e.target.value)}
-                  placeholder="Enter your text..."
-                />
-              </div>
-              <Button onClick={addTextElement} className="w-full">
-                Add Text
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Element Controls */}
+          {/* Edit Selected Element moved below preview */}
           {selectedElementData && (
-            <Card>
+            <Card className="mt-6">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Move className="h-4 w-4" />
@@ -553,6 +452,109 @@ export default function ProductCustomizer() {
               </CardContent>
             </Card>
           )}
+        </div>
+
+        {/* Customization Panel */}
+        <div className="space-y-6">
+          {/* Product Selection */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Product Type</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Select
+                value={selectedProduct}
+                onValueChange={(value: ProductType) => {
+                  setSelectedProduct(value)
+                  const availableColors = PRODUCT_COLORS[value]
+                  const firstWithImage = availableColors.find((c) =>
+                    Boolean(PRODUCT_TEMPLATES[value].images[c.value]),
+                  )
+                  setSelectedColor(firstWithImage ? firstWithImage.value : availableColors[0].value)
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.keys(PRODUCT_TEMPLATES).map((key) => (
+                    <SelectItem key={key} value={key}>
+                      {key.charAt(0).toUpperCase() + key.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Product Color</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex gap-3 flex-wrap">
+                {PRODUCT_COLORS[selectedProduct].map((color) => (
+                  <button
+                    key={color.value}
+                    className={`w-12 h-12 rounded-full border-4 transition-all ${
+                      selectedColor === color.value
+                        ? "border-primary scale-110"
+                        : "border-border hover:border-primary/50"
+                    }`}
+                    style={{ backgroundColor: color.value }}
+                    onClick={() => setSelectedColor(color.value)}
+                    title={color.name}
+                  />
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Logo Upload */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Upload className="h-4 w-4" />
+                Upload Logo
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+              <Button onClick={() => fileInputRef.current?.click()} variant="outline" className="w-full">
+                <Upload className="h-4 w-4 mr-2" />
+                Choose Image
+              </Button>
+              <p className="text-sm text-muted-foreground mt-2">
+                Tip: Click and drag logos on the canvas to reposition them
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Add Text */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Type className="h-4 w-4" />
+                Add Text
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col gap-3">
+                <Label htmlFor="text-input">Text Content</Label>
+                <Input
+                  id="text-input"
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  placeholder="Enter your text..."
+                />
+              </div>
+              <Button onClick={addTextElement} className="w-full">
+                Add Text
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Element Controls moved to the left below preview */}
 
           {/* Reset Button */}
           <Button onClick={resetDesign} variant="outline" className="w-full bg-transparent">
