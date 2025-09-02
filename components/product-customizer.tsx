@@ -23,6 +23,8 @@ export default function ProductCustomizer() {
   const [textInput, setTextInput] = useState("")
   const [isDragging, setIsDragging] = useState(false)
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
+  const [isResizing, setIsResizing] = useState(false)
+  const [resizeCorner, setResizeCorner] = useState<null | "nw" | "ne" | "sw" | "se">(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -109,7 +111,35 @@ export default function ProductCustomizer() {
       const x = e.clientX - rect.left
       const y = e.clientY - rect.top
 
-      // Check if click is on an element
+      // Helper: detect if a point is inside a corner handle of the selected element
+      const HANDLE_SIZE = 10
+      const hitHandle = (el: DesignElement | undefined) => {
+        if (!el) return null as null | "nw" | "ne" | "sw" | "se"
+        const corners = {
+          nw: { cx: el.x, cy: el.y },
+          ne: { cx: el.x + el.width, cy: el.y },
+          sw: { cx: el.x, cy: el.y + el.height },
+          se: { cx: el.x + el.width, cy: el.y + el.height },
+        }
+        for (const key of Object.keys(corners) as Array<"nw" | "ne" | "sw" | "se">) {
+          const { cx, cy } = corners[key]
+          if (x >= cx - HANDLE_SIZE && x <= cx + HANDLE_SIZE && y >= cy - HANDLE_SIZE && y <= cy + HANDLE_SIZE) {
+            return key
+          }
+        }
+        return null
+      }
+
+      const currentSelected = designElements.find((el) => el.id === selectedElement)
+      const handle = hitHandle(currentSelected)
+      if (currentSelected && handle) {
+        // Begin resizing on handle drag
+        setResizeCorner(handle)
+        setIsResizing(true)
+        return
+      }
+
+      // Otherwise, check if click is on any element to start dragging
       const clickedElement = designElements.find(
         (el) => x >= el.x && x <= el.x + el.width && y >= el.y && y <= el.y + el.height,
       )
@@ -125,12 +155,12 @@ export default function ProductCustomizer() {
         setSelectedElement(null)
       }
     },
-    [designElements],
+    [designElements, selectedElement],
   )
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
-      if (!isDragging || !selectedElement) return
+      if (!selectedElement) return
 
       const rect = canvasRef.current?.getBoundingClientRect()
       if (!rect) return
@@ -138,16 +168,60 @@ export default function ProductCustomizer() {
       const x = e.clientX - rect.left
       const y = e.clientY - rect.top
 
-      updateElement(selectedElement, {
-        x: x - dragOffset.x,
-        y: y - dragOffset.y,
-      })
+      if (isResizing && resizeCorner) {
+        const el = designElements.find((d) => d.id === selectedElement)
+        if (!el) return
+        let newX = el.x
+        let newY = el.y
+        let newW = el.width
+        let newH = el.height
+
+        const minSize = 20
+
+        if (resizeCorner === "nw") {
+          newW = Math.max(minSize, el.width + (el.x - x))
+          newH = Math.max(minSize, el.height + (el.y - y))
+          newX = el.x + (el.width - newW)
+          newY = el.y + (el.height - newH)
+        } else if (resizeCorner === "ne") {
+          newW = Math.max(minSize, x - el.x)
+          newH = Math.max(minSize, el.height + (el.y - y))
+          newY = el.y + (el.height - newH)
+        } else if (resizeCorner === "sw") {
+          newW = Math.max(minSize, el.width + (el.x - x))
+          newH = Math.max(minSize, y - el.y)
+          newX = el.x + (el.width - newW)
+        } else if (resizeCorner === "se") {
+          newW = Math.max(minSize, x - el.x)
+          newH = Math.max(minSize, y - el.y)
+        }
+
+        const updates: Partial<DesignElement> = { x: newX, y: newY, width: newW, height: newH }
+        // For text, also scale font size roughly based on height
+        if (el.type === "text") {
+          const baseH = el.height || 30
+          const baseFont = el.fontSize || 16
+          const scale = newH / baseH
+          updates.fontSize = Math.max(8, Math.round(baseFont * scale))
+        }
+        updateElement(selectedElement, updates)
+        return
+      }
+
+      if (isDragging) {
+        updateElement(selectedElement, {
+          x: x - dragOffset.x,
+          y: y - dragOffset.y,
+        })
+      }
     },
-    [isDragging, selectedElement, dragOffset, updateElement],
+    [isDragging, isResizing, resizeCorner, selectedElement, dragOffset, updateElement, designElements],
   )
 
   const handleMouseUp = useCallback(() => {
     setIsDragging(false)
+    setIsResizing(false)
+    setResizeCorner(null)
   }, [])
 
   // Canvas rendering
@@ -186,6 +260,17 @@ export default function ProductCustomizer() {
             ctx.lineWidth = 2
             ctx.setLineDash([5, 5])
             ctx.strokeRect(-element.width / 2, -element.height / 2, element.width, element.height)
+            // Draw resize handles at corners (axis-aligned)
+            ctx.setLineDash([])
+            const hs = 6
+            const corners = [
+              { x: -element.width / 2, y: -element.height / 2 },
+              { x: element.width / 2, y: -element.height / 2 },
+              { x: -element.width / 2, y: element.height / 2 },
+              { x: element.width / 2, y: element.height / 2 },
+            ]
+            ctx.fillStyle = "#0891b2"
+            corners.forEach((c) => ctx.fillRect(c.x - hs / 2, c.y - hs / 2, hs, hs))
           }
         } else if (element.type === "logo") {
           const logoImg = new Image()
@@ -202,6 +287,17 @@ export default function ProductCustomizer() {
               ctx.lineWidth = 2
               ctx.setLineDash([5, 5])
               ctx.strokeRect(-element.width / 2, -element.height / 2, element.width, element.height)
+              // Draw resize handles
+              ctx.setLineDash([])
+              const hs = 6
+              const corners = [
+                { x: -element.width / 2, y: -element.height / 2 },
+                { x: element.width / 2, y: -element.height / 2 },
+                { x: -element.width / 2, y: element.height / 2 },
+                { x: element.width / 2, y: element.height / 2 },
+              ]
+              ctx.fillStyle = "#0891b2"
+              corners.forEach((c) => ctx.fillRect(c.x - hs / 2, c.y - hs / 2, hs, hs))
             }
           } else {
             logoImg.onload = () => {
