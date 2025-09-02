@@ -4,87 +4,16 @@ import type React from "react"
 
 import { useState, useRef, useCallback, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Slider } from "@/components/ui/slider"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Upload, Download, RotateCcw, Move, Type, Palette } from "lucide-react"
+import { RotateCcw } from "lucide-react"
 
-interface DesignElement {
-  id: string
-  type: "logo" | "text"
-  content: string
-  x: number
-  y: number
-  width: number
-  height: number
-  rotation: number
-  fontSize?: number
-  color?: string
-  fontFamily?: string // Added font family property
-}
-
-type ProductType = "bottle" | "tshirt"
-
-type ProductTemplate = {
-  designArea: { x: number; y: number; width: number; height: number }
-  images: Record<string, string>
-}
-
-const FONT_OPTIONS = [
-  { name: "Arial", value: "Arial, sans-serif" },
-  { name: "Helvetica", value: "Helvetica, sans-serif" },
-  { name: "Times New Roman", value: "Times New Roman, serif" },
-  { name: "Georgia", value: "Georgia, serif" },
-  { name: "Courier New", value: "Courier New, monospace" },
-  { name: "Verdana", value: "Verdana, sans-serif" },
-  { name: "Impact", value: "Impact, sans-serif" },
-  { name: "Comic Sans MS", value: "Comic Sans MS, cursive" },
-  { name: "Trebuchet MS", value: "Trebuchet MS, sans-serif" },
-  { name: "Palatino", value: "Palatino, serif" },
-]
-
-const PRODUCT_TEMPLATES: Record<ProductType, ProductTemplate> = {
-  bottle: {
-    designArea: { x: 100, y: 150, width: 100, height: 200 },
-    images: {
-      "#C22B34": "/red-water-bottle-mockup.png",
-      "#FFFFFF": "/white-water-bottle-mockup.png", // Using green as red placeholder
-      "#0A402F": "/green-water-bottle-mockup.png",
-      "#C5A337": "/yellow-water-bottle-mockup.png",
-      "#6F6F6F": "/gray-water-bottle-mockup.png",
-    },
-  },
-  tshirt: {
-    designArea: { x: 80, y: 120, width: 140, height: 160 },
-    images: {
-      "#C22B34": "/red-t-shirt-mockup.png",
-      "#FFFFFF": "/white-t-shirt-mockup.png",
-      "#0A402F": "/green-t-shirt-mockup.png",
-      "#C5A337": "/yellow-t-shirt-mockup.png",
-      "#6F6F6F": "/gray-t-shirt-mockup.png",
-    },
-  },
-}
-
-const PRODUCT_COLORS: Record<ProductType, { name: string; value: string }[]> = {
-  bottle: [
-    { name: "Red", value: "#C22B34" },
-    { name: "White", value: "#FFFFFF" },
-    { name: "Green", value: "#0A402F" },
-    { name: "Yellow", value: "#C5A337" },
-    { name: "Gray", value: "#6F6F6F" },
-  ],
-  tshirt: [
-    { name: "Red", value: "#C22B34" },
-    { name: "White", value: "#FFFFFF" },
-    { name: "Green", value: "#0A402F" },
-    { name: "Yellow", value: "#C5A337" },
-    { name: "Gray", value: "#6F6F6F" },
-  ],
-  
-}
+import type { DesignElement, ProductType } from "./customizer/types"
+import { FONT_OPTIONS, PRODUCT_TEMPLATES, PRODUCT_COLORS } from "./customizer/constants"
+import { ProductPreview } from "./customizer/ProductPreview"
+import { ProductTypeSelect } from "./customizer/ProductTypeSelect"
+import { ProductColorPicker } from "./customizer/ProductColorPicker"
+import { UploadLogo } from "./customizer/UploadLogo"
+import { AddText } from "./customizer/AddText"
+import { EditElementPanel } from "./customizer/EditElementPanel"
 
 export default function ProductCustomizer() {
   const [selectedProduct, setSelectedProduct] = useState<ProductType>("bottle")
@@ -312,251 +241,49 @@ export default function ProductCustomizer() {
       <div className="grid lg:grid-cols-3 gap-8">
         {/* Product Preview */}
         <div className="lg:col-span-2">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Palette className="h-5 w-5" />
-                Product Preview
-              </CardTitle>
-              <Button onClick={downloadDesign} className="bg-primary hover:bg-primary/90">
-                <Download className="h-4 w-4 mr-2" />
-                Download Design
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <div className="relative bg-card rounded-lg p-8 flex justify-center">
-                <canvas
-                  ref={canvasRef}
-                  width={300}
-                  height={400}
-                  className="border border-border rounded-lg shadow-lg cursor-crosshair"
-                  onMouseDown={handleMouseDown}
-                  onMouseMove={handleMouseMove}
-                  onMouseUp={handleMouseUp}
-                  onMouseLeave={handleMouseUp}
-                />
-              </div>
-            </CardContent>
-          </Card>
+          <ProductPreview
+            canvasRef={canvasRef}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+            onDownload={downloadDesign}
+          />
 
-          {/* Edit Selected Element moved below preview */}
-          {selectedElementData && (
-            <Card className="mt-6">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Move className="h-4 w-4" />
-                  Edit Selected Element
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label>X Position</Label>
-                    <Slider
-                      value={[selectedElementData.x]}
-                      onValueChange={([value]) => updateElement(selectedElement!, { x: value })}
-                      max={300}
-                      step={1}
-                    />
-                  </div>
-                  <div>
-                    <Label>Y Position</Label>
-                    <Slider
-                      value={[selectedElementData.y]}
-                      onValueChange={([value]) => updateElement(selectedElement!, { y: value })}
-                      max={400}
-                      step={1}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label>Width</Label>
-                    <Slider
-                      value={[selectedElementData.width]}
-                      onValueChange={([value]) => updateElement(selectedElement!, { width: value })}
-                      min={20}
-                      max={200}
-                      step={1}
-                    />
-                  </div>
-                  <div>
-                    <Label>Height</Label>
-                    <Slider
-                      value={[selectedElementData.height]}
-                      onValueChange={([value]) => updateElement(selectedElement!, { height: value })}
-                      min={20}
-                      max={200}
-                      step={1}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label>Rotation</Label>
-                  <Slider
-                    value={[selectedElementData.rotation]}
-                    onValueChange={([value]) => updateElement(selectedElement!, { rotation: value })}
-                    min={-180}
-                    max={180}
-                    step={1}
-                  />
-                </div>
-
-                {selectedElementData.type === "text" && (
-                  <>
-                    <div>
-                      <Label>Font Family</Label>
-                      <Select
-                        value={selectedElementData.fontFamily || "Arial, sans-serif"}
-                        onValueChange={(value) => updateElement(selectedElement!, { fontFamily: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {FONT_OPTIONS.map((font) => (
-                            <SelectItem key={font.value} value={font.value}>
-                              <span style={{ fontFamily: font.value }}>{font.name}</span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label>Font Size</Label>
-                      <Slider
-                        value={[selectedElementData.fontSize || 16]}
-                        onValueChange={([value]) => updateElement(selectedElement!, { fontSize: value })}
-                        min={8}
-                        max={48}
-                        step={1}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="text-color">Text Color</Label>
-                      <Input
-                        id="text-color"
-                        type="color"
-                        value={selectedElementData.color || "#000000"}
-                        onChange={(e) => updateElement(selectedElement!, { color: e.target.value })}
-                      />
-                    </div>
-                  </>
-                )}
-
-                <Button onClick={() => deleteElement(selectedElement!)} variant="destructive" className="w-full">
-                  Delete Element
-                </Button>
-              </CardContent>
-            </Card>
+          {selectedElementData && selectedElement && (
+            <EditElementPanel
+              element={selectedElementData}
+              elementId={selectedElement}
+              onUpdate={updateElement}
+              onDelete={deleteElement}
+              fontOptions={FONT_OPTIONS}
+            />
           )}
         </div>
 
         {/* Customization Panel */}
         <div className="space-y-6">
-          {/* Product Selection */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Type</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Select
-                value={selectedProduct}
-                onValueChange={(value: ProductType) => {
-                  setSelectedProduct(value)
-                  const availableColors = PRODUCT_COLORS[value]
-                  const firstWithImage = availableColors.find((c) =>
-                    Boolean(PRODUCT_TEMPLATES[value].images[c.value]),
-                  )
-                  setSelectedColor(firstWithImage ? firstWithImage.value : availableColors[0].value)
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.keys(PRODUCT_TEMPLATES).map((key) => (
-                    <SelectItem key={key} value={key}>
-                      {key.charAt(0).toUpperCase() + key.slice(1)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CardContent>
-          </Card>
+          <ProductTypeSelect
+            selectedProduct={selectedProduct}
+            onChange={(value: ProductType) => {
+              setSelectedProduct(value)
+              const availableColors = PRODUCT_COLORS[value]
+              const firstWithImage = availableColors.find((c) => Boolean(PRODUCT_TEMPLATES[value].images[c.value]))
+              setSelectedColor(firstWithImage ? firstWithImage.value : availableColors[0].value)
+            }}
+            productKeys={Object.keys(PRODUCT_TEMPLATES)}
+          />
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Color</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-3 flex-wrap">
-                {PRODUCT_COLORS[selectedProduct].map((color) => (
-                  <button
-                    key={color.value}
-                    className={`w-12 h-12 rounded-full border-4 transition-all ${
-                      selectedColor === color.value
-                        ? "border-primary scale-110"
-                        : "border-border hover:border-primary/50"
-                    }`}
-                    style={{ backgroundColor: color.value }}
-                    onClick={() => setSelectedColor(color.value)}
-                    title={color.name}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          <ProductColorPicker
+            colors={PRODUCT_COLORS[selectedProduct]}
+            selectedColor={selectedColor}
+            onSelect={setSelectedColor}
+          />
 
-          {/* Logo Upload */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Upload className="h-4 w-4" />
-                Upload Logo
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
-              <Button onClick={() => fileInputRef.current?.click()} variant="outline" className="w-full">
-                <Upload className="h-4 w-4 mr-2" />
-                Choose Image
-              </Button>
-              <p className="text-sm text-muted-foreground mt-2">
-                Tip: Click and drag logos on the canvas to reposition them
-              </p>
-            </CardContent>
-          </Card>
+          <UploadLogo fileInputRef={fileInputRef} onChange={handleFileUpload} />
 
-          {/* Add Text */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Type className="h-4 w-4" />
-                Add Text
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-col gap-3">
-                <Label htmlFor="text-input">Text Content</Label>
-                <Input
-                  id="text-input"
-                  value={textInput}
-                  onChange={(e) => setTextInput(e.target.value)}
-                  placeholder="Enter your text..."
-                />
-              </div>
-              <Button onClick={addTextElement} className="w-full">
-                Add Text
-              </Button>
-            </CardContent>
-          </Card>
+          <AddText textInput={textInput} onTextChange={setTextInput} onAddText={addTextElement} />
 
-          {/* Element Controls moved to the left below preview */}
-
-          {/* Reset Button */}
           <Button onClick={resetDesign} variant="outline" className="w-full bg-transparent">
             <RotateCcw className="h-4 w-4 mr-2" />
             Reset Design
